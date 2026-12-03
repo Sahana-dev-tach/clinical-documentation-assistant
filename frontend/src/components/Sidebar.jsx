@@ -1,4 +1,4 @@
-import { CalendarClock, ClipboardCheck, FlaskConical, Hourglass, LayoutDashboard, Stethoscope } from "lucide-react";
+import { CalendarClock, ClipboardCheck, Hourglass, LayoutDashboard, Stethoscope } from "lucide-react";
 
 import { PatientAvatar } from "./ui.jsx";
 
@@ -59,10 +59,6 @@ export default function Sidebar({ currentPage, onNavigate, consultation }) {
       </div>
 
       <div className="sidebar__footer">
-        <p className="sidebar__dev">
-          <FlaskConical size={14} aria-hidden="true" />
-          Demo environment
-        </p>
         <p className="sidebar__notice">Synthetic data only · Doctor review required</p>
       </div>
     </nav>

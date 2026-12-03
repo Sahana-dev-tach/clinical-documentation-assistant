@@ -26,7 +26,7 @@
 | **Every note needs doctor approval** | ✅ | MCP `save_clinical_note` needs an unused approval whose hash matches the exact content. `test_mcp_rejects_hash_mismatch_and_reused_approval`, `test_missing_approval_does_not_save_note`. |
 | **Approvals work only once** | ✅ | `consumed_at` and the target are set in the save transaction, backed by a database constraint. Tested end to end and under concurrency (`test_concurrent_calls_cannot_consume_the_same_approval_twice`). |
 | **Content hash is verified** | ✅ | SHA-256 of canonical JSON, computed by the server's own serializer. Content edited after approval is rejected. |
-| **Only synthetic data in development** | 🔎 | All 51 development patients have `SYNTHETIC-` codes, all emails end in `example.invalid`, and tests create fictional rows only. |
+| **Only synthetic data is used** | 🔎 | All 51 seeded patients have `SYNTHETIC-` codes, all emails end in `example.invalid`, and tests create fictional rows only. |
 
 ---
 

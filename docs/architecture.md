@@ -7,7 +7,7 @@
 > checks, an MCP server is the only thing allowed to read or write clinical records, and
 > PostgreSQL stores everything. A clinician approves every note before it is saved.
 
-This is a documentation-assistance prototype. It does not diagnose, triage, recommend
+This is a documentation-assistance application. It does not diagnose, triage, recommend
 treatment or book appointments.
 
 ---

@@ -197,16 +197,6 @@
   border-top: 1px solid var(--sidebar-border);
 }
 
-.sidebar__dev {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0;
-  color: #f5d48a;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
 .sidebar__notice {
   margin: 0;
   color: var(--sidebar-muted);

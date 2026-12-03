@@ -53,7 +53,7 @@ sequenceDiagram
 
 ---
 
-## Set up the demo accounts
+## Set up accounts
 
 From `backend/`:
 
@@ -64,13 +64,12 @@ uv run alembic upgrade head
 uv run python -m app.scripts.set_password --email example.clinician@example.invalid --name "Dr Example Clinician"
 
 # Optional: an account WITHOUT clinician access, to show that it is refused
-uv run python -m app.scripts.set_password --email scheduler@example.invalid --create --name "Demo Scheduler" --role scheduler
+uv run python -m app.scripts.set_password --email scheduler@example.invalid --create --name "Example Scheduler" --role scheduler
 ```
 
 - Each command asks for the password twice at a hidden prompt (**at least 12 characters**).
 - Setting a new password signs that user out everywhere.
-- Share demo credentials with reviewers privately (for example in your CV or a message),
-  **never in the repository**.
+- Share credentials privately, **never in the repository**.
 
 Then, in `backend/.env`, set `DEV_CLINICIAN_IDENTITY_ENABLED=false` so the API accepts only
 signed-in requests, and restart the backend.
@@ -87,7 +86,7 @@ signed-in requests, and restart the backend.
 > Locally, open the app at `http://localhost:5173` (not `127.0.0.1`), to match
 > `VITE_API_BASE_URL=http://localhost:8000`. Otherwise the cookie isn't sent.
 
-## Not covered (demo scope)
+## Not covered yet
 
 - The backend → MCP connection isn't authenticated yet, so MCP audit rows still record
   `auth_mode: development`.

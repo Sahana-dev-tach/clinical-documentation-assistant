@@ -17,9 +17,9 @@ with the clinician in control of every word that gets saved.**
 </div>
 
 > [!IMPORTANT]
-> **Documentation assistance only.** This prototype does not diagnose, triage, treat,
-> prescribe or book appointments. Use **synthetic data only**. It is a demo, not a
-> production system (see [Limitations](#-limitations)).
+> **Documentation assistance only.** This application does not diagnose, triage, treat,
+> prescribe or book appointments. Use **synthetic data only**. It is not yet ready for
+> real patient data (see [Limitations](#-limitations)).
 
 ---
 
@@ -127,7 +127,7 @@ docker compose --env-file backend\.env up -d --wait db
 cd backend
 uv sync
 uv run alembic upgrade head
-uv run python -m app.scripts.seed_database             # demo patient + fictional clinician
+uv run python -m app.scripts.seed_database             # sample patient + fictional clinician
 uv run python -m app.scripts.seed_synthetic_patients   # 50 synthetic patients (safe to re-run)
 uv run python -m app.scripts.set_password --email example.clinician@example.invalid --name "Dr Example Clinician"
 
@@ -153,7 +153,7 @@ Open **http://localhost:5173** (use `localhost`, not `127.0.0.1`, so the sign-in
 | API docs | http://localhost:8000/docs |
 | Health check | http://localhost:8000/api/health |
 
-A 10-minute guided walkthrough is in [docs/demo.md](docs/demo.md).
+A step-by-step walkthrough of the app is in [docs/user-guide.md](docs/user-guide.md).
 
 ## 🧪 Tests
 
@@ -174,7 +174,7 @@ backend/            FastAPI app: API routes, LangGraph workflows, guardrails, si
 mcp-server/         Independent MCP server: tools, services, tests
 frontend/           React app: pages, components, hooks
 database/migrations Alembic migrations
-docs/               Architecture, database, API, security, testing, demo guides
+docs/               Architecture, database, API, security, testing, user guides
 docker-compose.yml  Local PostgreSQL
 ```
 
@@ -189,12 +189,12 @@ docker-compose.yml  Local PostgreSQL
 | [API](docs/api.md) | Endpoints, examples, errors, resuming workflows |
 | [Security](docs/security.md) | Security and privacy review |
 | [Testing](docs/testing.md) | Commands, scenarios, results, known gaps |
-| [Demo](docs/demo.md) | Step-by-step demo script |
+| [User guide](docs/user-guide.md) | Step-by-step walkthrough of the app |
 | [Synthetic data](docs/synthetic-data.md) | The fictional patient dataset |
 
 ## 🚧 Limitations
 
-This is a portfolio prototype. Before it could hold real patient data it would need:
+Before it could hold real patient data, the application would need:
 
 - **Smarter checks.** Guardrails compare words, numbers and phrases, not clinical meaning.
   They may flag a correct paraphrase or miss an error that reuses the same words.

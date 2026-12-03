@@ -15,7 +15,7 @@ PostgreSQL must be running with migrations applied (see the [README](../README.m
 
 ```powershell
 cd backend
-uv run python -m app.scripts.seed_database             # demo patient + fictional clinician
+uv run python -m app.scripts.seed_database             # sample patient + fictional clinician
 uv run python -m app.scripts.seed_synthetic_patients   # 50 synthetic patients
 ```
 

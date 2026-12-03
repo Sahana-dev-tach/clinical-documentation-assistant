@@ -2,7 +2,7 @@
 
 [← Back to README](../README.md) · [All docs](README.md)
 
-Try these in the React app with everything running (see [demo.md](demo.md)). Every
+Try these in the React app with everything running (see the [user guide](user-guide.md)). Every
 transcript is fictional.
 
 ## Before you start

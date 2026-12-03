@@ -44,7 +44,6 @@ export default function Header({ title, user, onSignOut }) {
           <span className="topbar__current">{title}</span>
         </p>
         <div className="topbar__meta">
-          <span className="badge badge--warning badge--outline">Demo environment</span>
           <span className={`connection connection--${backend.status}`} role="status" title={backend.detail ?? undefined}>
             {down ? <WifiOff size={15} aria-hidden="true" /> : <Wifi size={15} aria-hidden="true" />}
             {STATUS_TEXT[backend.status]}

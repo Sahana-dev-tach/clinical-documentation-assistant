@@ -6,10 +6,10 @@ Not sure where to start? Pick the row that matches what you want to do.
 
 | I want to… | Read |
 |---|---|
-| 🎬 **See it working** in 10 minutes | [demo.md](demo.md) |
+| 📘 **Use the app** step by step | [user-guide.md](user-guide.md) |
 | 🏗️ **Understand how it's built** | [architecture.md](architecture.md) |
 | 🔌 **Call the API** | [api.md](api.md) |
-| 🔑 **Set up sign-in** and demo accounts | [authentication.md](authentication.md) |
+| 🔑 **Set up sign-in** and accounts | [authentication.md](authentication.md) |
 | 🗄️ **Explore the database** | [database.md](database.md) |
 | 💊 **Understand medication changes** | [medications.md](medications.md) |
 | 🛡️ **Review security and privacy** | [security.md](security.md) |

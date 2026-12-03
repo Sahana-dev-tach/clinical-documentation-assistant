@@ -274,8 +274,7 @@ export default function DashboardPage({ onOpenConsultation, onOpenPendingFollowU
       <div className="stack">
         {header}
         <EmptyState icon={Users} title="No consultations assigned to you">
-          Load the synthetic dataset: <code>uv run python -m app.scripts.seed_synthetic_patients</code>{" "}
-          (see backend/README.md).
+          Consultations assigned to your account will appear here.
         </EmptyState>
       </div>
     );

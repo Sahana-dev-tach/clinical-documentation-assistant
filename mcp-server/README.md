@@ -170,14 +170,14 @@ success events.
 <summary><b>Advanced: hand-made synthetic approvals for Inspector</b></summary>
 
 > [!CAUTION]
-> **For a local portfolio demonstration only.** Normally use the `approve_*` tools or the app,
+> **For local testing only.** Normally use the `approve_*` tools or the app,
 > which create approvals after clinician review. Never do this against production or real
 > data.
 
 **A note approval.** From `mcp-server\`, compute the hash of the content you'll send:
 
 ```powershell
-$contentHash = uv run python -c "from services.clinical_notes import serialize_note_content; print(serialize_note_content({'assessment': 'Synthetic portfolio test.'})[1])"
+$contentHash = uv run python -c "from services.clinical_notes import serialize_note_content; print(serialize_note_content({'assessment': 'Synthetic local test.'})[1])"
 $contentHash
 ```
 
@@ -197,7 +197,7 @@ VALUES (
 Call `save_clinical_note` with the matching patient, consultation and approval IDs and:
 
 ```json
-{"content": {"assessment": "Synthetic portfolio test."}}
+{"content": {"assessment": "Synthetic local test."}}
 ```
 
 It returns the note ID, version, status and an approval-used flag. The server still checks the

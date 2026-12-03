@@ -15,11 +15,11 @@ function fill(email = "doctor@example.invalid", password = "secret-password") {
 }
 
 describe("LoginPage", () => {
-  it("shows the app name, demo label, welcome heading and synthetic-data note", () => {
+  it("shows the app name, welcome heading and synthetic-data note", () => {
     render(<LoginPage onSignedIn={vi.fn()} />);
 
     expect(screen.getByText("AI Clinical Documentation Assistant")).toBeTruthy();
-    expect(screen.getByText("Demo environment")).toBeTruthy();
+    expect(screen.queryByText("Demo environment")).toBeNull();
     expect(screen.getByRole("heading", { name: "Welcome back" })).toBeTruthy();
     expect(screen.getByText(/synthetic \(fictional\) patient data only/)).toBeTruthy();
   });

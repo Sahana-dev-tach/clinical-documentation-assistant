@@ -1,4 +1,4 @@
-# 🎬 Demo script
+# 📘 User guide
 
 [← Back to README](../README.md) · [All docs](README.md)
 
@@ -7,7 +7,7 @@
 > with a fictional transcript, so `OPENAI_API_KEY` and `OPENAI_MODEL` must be set in
 > `backend\.env`.
 
-**What you'll show:**
+**What this guide covers:**
 ① sign in → ② find a patient → ③ generate a note → ④ see the safety checks →
 ⑤ edit and approve → ⑥ verify in the database → ⑦ create a follow-up request
 
@@ -45,7 +45,7 @@ cd frontend; npm install; npm run dev
 ## 1. Sign in and look at the dashboard
 
 1. Open **http://localhost:5173** (use `localhost`, so the sign-in cookie works) and sign in
-   as `example.clinician@example.invalid`. *Point out:* there's no sign-up page, the
+   as `example.clinician@example.invalid`. *Note:* there's no sign-up page, the
    password is stored as an Argon2id hash, and the session cookie can't be read by JavaScript
    ([authentication.md](authentication.md)).
 2. The summary cards (patients, consultations, signed notes, follow-ups pending scheduling)
@@ -83,7 +83,7 @@ cd frontend; npm install; npm run dev
 > same mistake written by the AI would be a BLOCK).
 > **To show a BLOCK:** change the allergies section to "No known allergies". PT-001 has
 > recorded allergies, so `ABSENCE_CONFLICTS_WITH_RECORD` blocks it whoever wrote it. Start a
-> new workflow to continue the demo.
+> new workflow to continue.
 
 8. With a clean draft, tick the confirmation, acknowledge each NEEDS_REVIEW finding, and
    approve. The status becomes **saved**, with a version number.
@@ -124,6 +124,6 @@ docker compose --env-file backend\.env exec db psql -U clinical_app -d clinical_
 **Expect:** `pending_scheduling`, with `scheduled_for` empty.
 
 > [!TIP]
-> **Optional reliability demo:** start a follow-up, stop the backend (Ctrl+C), start it
+> **Optional: check pause and resume.** start a follow-up, stop the backend (Ctrl+C), start it
 > again and refresh the page. With `WORKFLOW_CHECKPOINTER=postgres`, the paused workflow
 > reloads and can still be approved.

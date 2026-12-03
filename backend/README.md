@@ -25,7 +25,7 @@
 | `mcp_client/` | Wrapper around the official MCP SDK client |
 | `models/` | SQLAlchemy models (the source of the database schema) |
 | `prompts/` | Prompt templates, kept in version control |
-| `scripts/` | Seeding, passwords, demos, trace check |
+| `scripts/` | Seeding, passwords, example workflow runs, trace check |
 
 ---
 
@@ -363,7 +363,7 @@ updated lockfile.
 ## 🧑‍🔬 Synthetic data
 
 ```powershell
-uv run python -m app.scripts.seed_database             # fictional demo patient + clinician
+uv run python -m app.scripts.seed_database             # fictional sample patient + clinician
 uv run python -m app.scripts.seed_synthetic_patients   # 50 synthetic patients
 ```
 

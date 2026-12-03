@@ -125,12 +125,13 @@ describe("DashboardPage", () => {
     expect(await screen.findByRole("region", { name: "Patients" })).toBeTruthy();
   });
 
-  it("explains an empty list and how to load the synthetic data", async () => {
+  it("explains an empty list without developer instructions", async () => {
     api.listConsultations.mockResolvedValue([]);
     render(<DashboardPage onOpenConsultation={vi.fn()} />);
 
     expect(await screen.findByText("No consultations assigned to you")).toBeTruthy();
-    expect(screen.getByText(/seed_synthetic_patients/)).toBeTruthy();
+    expect(screen.getByText("Consultations assigned to your account will appear here.")).toBeTruthy();
+    expect(screen.queryByText(/seed_synthetic_patients/)).toBeNull();
   });
 
   it("shows one status badge per consultation", async () => {

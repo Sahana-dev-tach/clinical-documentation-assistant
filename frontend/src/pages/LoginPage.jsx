@@ -40,7 +40,6 @@ export default function LoginPage({ onSignedIn, notice }) {
           </span>
           <div>
             <p className="login__app-name">AI Clinical Documentation Assistant</p>
-            <span className="badge badge--warning badge--outline">Demo environment</span>
           </div>
         </div>
 
@@ -109,7 +108,7 @@ export default function LoginPage({ onSignedIn, notice }) {
 
         <p className="login__note">
           <ShieldCheck size={15} aria-hidden="true" />
-          This demo uses synthetic (fictional) patient data only. Never enter real patient information.
+          This application uses synthetic (fictional) patient data only. Never enter real patient information.
         </p>
       </section>
     </main>

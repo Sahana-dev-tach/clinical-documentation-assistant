@@ -118,7 +118,7 @@ exception: deleting a user removes their sessions.
 
 ## Synthetic data snapshot
 
-Read from the development database on 2026-11-26, before sign-in was added:
+Read from the local database on 2026-11-26, before sign-in was added:
 
 | Table | Rows |
 |---|---|
