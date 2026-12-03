@@ -1,5 +1,11 @@
-# Backend Application
+# 📦 `app/`: the backend application
 
-The FastAPI application package will contain API boundaries, configuration, schemas,
-services, workflow orchestration, safety guardrails, and the MCP client integration.
-No application behavior is implemented in this milestone.
+The FastAPI application package. A folder-by-folder guide is in
+[backend/README.md](../README.md#-whats-inside-app).
+
+| Start here | Why |
+|---|---|
+| `main.py` | Creates the app, CORS, routers, MCP client, tracing |
+| `api/` | Every HTTP endpoint |
+| `workflows/note/graph.py` | The clinical note workflow |
+| `guardrails/` | The safety checks |

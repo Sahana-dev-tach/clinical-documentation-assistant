@@ -18,3 +18,12 @@ dist/
 .vscode/
 .idea/
 *.log
+
+# Personal notes, AI assistant instructions and local-only documents
+CLAUDE.md
+docs/interview-guide.html
+docs/test-transcripts.html
+docs/database-models-relationships.svg
+docs/database-connectivity-and-migrations.svg
+database/schema/README.md
+tests/integration/README.md

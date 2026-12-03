@@ -192,7 +192,7 @@ docker-compose.yml  Local PostgreSQL
 | [Demo](docs/demo.md) | Step-by-step demo script |
 | [Synthetic data](docs/synthetic-data.md) | The fictional patient dataset |
 
-## ⚠️ Limitations
+## 🚧 Limitations
 
 This is a portfolio prototype. Before it could hold real patient data it would need:
 

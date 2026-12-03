@@ -1,14 +1,26 @@
-# Documentation
+# 📚 Documentation
 
-| Document | Contents |
+[← Back to the project README](../README.md)
+
+Not sure where to start? Pick the row that matches what you want to do.
+
+| I want to… | Read |
 |---|---|
-| [architecture.md](architecture.md) | Components, React↔FastAPI, both LangGraph workflows, MCP, approval flow, checkpoints, tracing |
-| [database.md](database.md) | Tables, fields, relationships, foreign keys, approval and audit data, record counts |
-| [api.md](api.md) | Endpoints, synthetic request/response examples, errors, resume behaviour |
-| [security.md](security.md) | Security and privacy review, findings, work required before production |
-| [authentication.md](authentication.md) | Clinician sign-in: how it works, security rules, demo accounts |
-| [testing.md](testing.md) | Test commands, scenarios, actual results, evaluation dataset, known gaps |
-| [demo.md](demo.md) | Demonstration script and technical interview walkthrough |
-| [manual-test-scenarios.md](manual-test-scenarios.md) | Scenarios to try by hand in the React app, with expected results |
-| [medications.md](medications.md) | Medication extraction, allergy checks, review, MCP persistence, history |
-| [synthetic-data.md](synthetic-data.md) | Synthetic dataset profiles and verification queries |
+| 🎬 **See it working** in 10 minutes | [demo.md](demo.md) |
+| 🏗️ **Understand how it's built** | [architecture.md](architecture.md) |
+| 🔌 **Call the API** | [api.md](api.md) |
+| 🔑 **Set up sign-in** and demo accounts | [authentication.md](authentication.md) |
+| 🗄️ **Explore the database** | [database.md](database.md) |
+| 💊 **Understand medication changes** | [medications.md](medications.md) |
+| 🛡️ **Review security and privacy** | [security.md](security.md) |
+| 🧪 **Run or read the tests** | [testing.md](testing.md) |
+| 🖱️ **Test by hand** in the browser | [manual-test-scenarios.md](manual-test-scenarios.md) |
+| 🧑‍🔬 **Load fictional patients** | [synthetic-data.md](synthetic-data.md) |
+
+## Component guides
+
+| Folder | Guide |
+|---|---|
+| `backend/` | [backend/README.md](../backend/README.md): FastAPI, LangGraph, guardrails, OpenAI, tracing |
+| `mcp-server/` | [mcp-server/README.md](../mcp-server/README.md): the MCP tools, Inspector, tests |
+| `frontend/` | [frontend/README.md](../frontend/README.md): React screens and how review works |

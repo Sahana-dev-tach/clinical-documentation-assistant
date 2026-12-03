@@ -1,28 +1,94 @@
-# API
+# 🔌 API reference
 
-Base URL `http://localhost:8000`. Interactive OpenAPI docs: `http://localhost:8000/docs`.
-All examples use fictional data.
+[← Back to README](../README.md) · [All docs](README.md)
 
-**Identity.** Every clinical endpoint resolves the caller through the
-**development-only** clinician identity (`DEV_CLINICIAN_IDENTITY_ENABLED=true` and
-`DEV_CLINICIAN_USER_ID`). There is no login, token, or session. When it is disabled the
-endpoints return `401 {"detail": "Clinician authentication is not configured."}`.
+> [!NOTE]
+> **Base URL:** `http://localhost:8000` · **Interactive docs:** http://localhost:8000/docs
+> All examples use fictional data.
 
-## Health and MCP status
+## Quick map
 
-| Method | Path | Notes |
+| Area | Endpoints |
+|---|---|
+| 🔑 [Sign-in](#-sign-in) | `POST /api/auth/login` · `GET /api/auth/me` · `POST /api/auth/logout` |
+| 💓 [Health](#-health-and-mcp-status) | `GET /api/health` · `/api/dev/mcp/*` (development only) |
+| 📋 [Dashboard and records](#-dashboard-and-patient-records) | `GET /api/consultations` · `GET /api/follow-up-requests` · `GET …/patient-record` |
+| 🔄 [Workflows](#-workflows) | `POST …/workflows/note` · `POST …/workflows/follow-up` · `POST /api/workflows/{id}/resume` · `GET /api/workflows/{id}` |
+| ✅ [Follow-up decision](#no-follow-up-needed) | `POST /api/consultations/{id}/follow-up-not-needed` |
+| 🧩 [Single-call endpoints](#-single-call-endpoints-older) | `…/clinical-note/validate` · `…/approve` and follow-up equivalents |
+
+---
+
+## 🔑 Sign-in
+
+Every clinical endpoint needs a **signed-in clinician**. Full details:
+[authentication.md](authentication.md).
+
+| How it works | |
+|---|---|
+| Session | `POST /api/auth/login` sets an **HttpOnly** cookie (`clinical_session`) that the browser sends automatically. |
+| CSRF | Every `POST` / `PUT` / `PATCH` / `DELETE` must send the session's token in an `X-CSRF-Token` header. |
+| Development shortcut | Requests **without** a cookie can act as a configured development clinician (`DEV_CLINICIAN_IDENTITY_ENABLED=true` + `DEV_CLINICIAN_USER_ID`), for scripts and tests. Never used when `APP_ENV=production`. |
+
+### `POST /api/auth/login`
+
+```json
+{"email": "example.clinician@example.invalid", "password": "…"}
+```
+
+Response (plus the `Set-Cookie` header):
+
+```json
+{"user": {"id": "…", "name": "Dr Example Clinician", "email": "example.clinician@example.invalid",
+          "role": "clinician"},
+ "csrf_token": "…"}
+```
+
+| Status | Meaning |
+|---|---|
+| `401` | Email or password is incorrect (one generic message) |
+| `403` | The account doesn't have clinician access |
+| `429` | 5 failed attempts for this email → wait 15 minutes |
+| `503` | Database unreachable |
+
+### `GET /api/auth/me`
+
+Returns the same `{user, csrf_token}` for the current session, used after a page reload.
+`401` when there's no valid session.
+
+### `POST /api/auth/logout`
+
+Ends the session and clears the cookie. Needs the CSRF header. Returns `204`.
+
+### Errors on clinical endpoints
+
+| Status | Message |
+|---|---|
+| `401` | "Please sign in." / "Your session has expired. Please sign in again." |
+| `403` | "Missing or invalid CSRF token." / "This account does not have clinician access." |
+
+---
+
+## 💓 Health and MCP status
+
+| Method | Path | Returns |
 |---|---|---|
 | GET | `/api/health` | `{"status": "ok", "message": "Backend is running."}` |
-| GET | `/api/dev/mcp/status` | Only when `MCP_DEV_ENDPOINTS_ENABLED=true`. `{"status": "connected", "tool_count": 7}` |
-| GET | `/api/dev/mcp/tools` | Tool names and descriptions (dev only) |
-| POST | `/api/dev/mcp/health-check` | Calls the non-clinical `health_check` tool (dev only) |
+| GET | `/api/dev/mcp/status` | `{"status": "connected", "tool_count": 10}` |
+| GET | `/api/dev/mcp/tools` | Tool names and descriptions |
+| POST | `/api/dev/mcp/health-check` | Calls the non-clinical `health_check` tool |
 
-## Dashboard and patient context
+The `/api/dev/…` routes exist only when `MCP_DEV_ENDPOINTS_ENABLED=true`, and never in
+production.
+
+---
+
+## 📋 Dashboard and patient records
 
 ### `GET /api/consultations`
 
-The current clinician's consultations, newest first, read directly from PostgreSQL.
-No allergies, medications, or conditions are returned here.
+The current clinician's consultations, newest first, read directly from PostgreSQL. No
+allergies, medications or conditions are included.
 
 ```json
 [{
@@ -37,15 +103,16 @@ No allergies, medications, or conditions are returned here.
 }]
 ```
 
-Errors: `503` when the database is unreachable.
+Errors: `503` database unreachable.
 
 ### `GET /api/follow-up-requests?status=pending_scheduling`
 
-The current clinician's follow-up requests with one status, newest first, read directly
-from PostgreSQL (read-only, not audited). `status` defaults to `pending_scheduling`; any
-other value from the `follow_up_requests` status list is accepted, and an unknown value is
-`422`. Each request appears once; a patient with several requests appears once per
-request. Used by the Pending follow-ups screen.
+The current clinician's follow-up requests with one status, newest first. Read-only and
+not audited. Used by the **Pending follow-ups** screen.
+
+- `status` defaults to `pending_scheduling`. Any status from the `follow_up_requests` list
+  is accepted; an unknown value is `422`.
+- One entry per request, so a patient with several requests appears several times.
 
 ```json
 [{
@@ -63,14 +130,14 @@ request. Used by the Pending follow-ups screen.
 }]
 ```
 
-Errors: `401` no identity, `422` unknown status, `503` database unreachable. Nothing here
-schedules or changes a request.
+Errors: `401` not signed in, `422` unknown status, `503` database unreachable. Nothing
+here schedules or changes a request.
 
 ### `GET /api/consultations/{consultation_id}/patient-record?patient_id={uuid}`
 
-The record through the MCP `get_patient_record` tool. Allowed only when the consultation
-belongs to the patient and to the requesting clinician; every read and denial is
-audited.
+The patient record, through the MCP `get_patient_record` tool. Allowed only when the
+consultation belongs to this patient **and** to this clinician. Every read and every
+denial is audited.
 
 ```json
 {
@@ -86,15 +153,35 @@ audited.
 }
 ```
 
-Errors: `403` record not available for this clinician/consultation (also for an unknown
-patient or consultation), `503` MCP unavailable, `504` MCP timeout, `422` invalid UUID.
+Each medication also carries its `id`, `strength`, `duration` and
+`source_consultation_id`, and there is a `medication_history` list of past medications.
 
-## Workflows
+| Status | Meaning |
+|---|---|
+| `403` | Not available for this clinician or consultation (also returned for an unknown patient or consultation) |
+| `422` | Invalid UUID |
+| `503` / `504` | MCP unavailable / timed out |
 
-### `POST /api/consultations/{consultation_id}/workflows/note`
+---
 
-Starts the note workflow: input checks → record via MCP → context checks → OpenAI draft
-→ output guardrails → **pause for review**. Nothing is approved or saved.
+## 🔄 Workflows
+
+A workflow runs until it needs the doctor, then **pauses**. The doctor's decision resumes it.
+
+```mermaid
+flowchart LR
+    A["POST …/workflows/note<br/>or …/follow-up"] --> B{{"status:<br/>awaiting_review"}}
+    B -->|"POST /resume<br/>approve"| C[saved]
+    B -->|"POST /resume<br/>edit"| B
+    B -->|"POST /resume<br/>reject"| D[rejected]
+    A -.->|BLOCK| E[blocked]
+    A -.->|error| F[failed]
+```
+
+### Start a note: `POST /api/consultations/{consultation_id}/workflows/note`
+
+Runs input checks → patient record via MCP → context checks → OpenAI draft → output
+guardrails → **pauses for review**. Nothing is approved or saved.
 
 ```json
 {
@@ -106,11 +193,13 @@ Starts the note workflow: input checks → record via MCP → context checks →
 }
 ```
 
-`source_segments`: up to 200 items; `id` matches `^[A-Za-z0-9_-]{1,64}$` and must not
-start with `record.`; `text` 1–20,000 characters after trimming. Unknown fields are
-rejected.
+| Field | Rules |
+|---|---|
+| `source_segments` | Up to 200 items. Unknown fields are rejected. |
+| `id` | Matches `^[A-Za-z0-9_-]{1,64}$` and must not start with `record.` |
+| `text` | 1–20,000 characters after trimming |
 
-Response (a workflow view):
+Response (a **workflow view**):
 
 ```json
 {
@@ -129,12 +218,14 @@ Response (a workflow view):
 }
 ```
 
-`draft` is the structured, evidence-cited draft (what an edit sends back); `content` is
-the exact text the clinician approves and the MCP server hashes.
+- `draft` is the structured, evidence-cited draft. An **edit** sends this shape back.
+- `content` is the exact text the clinician approves and the MCP server hashes.
 
-### `POST /api/consultations/{consultation_id}/workflows/follow-up`
+If the consultation already has a signed note, this returns **409** `{"code": "note_locked"}`.
 
-Same `patient_id` and `source_segments`, plus the clinician's follow-up details:
+### Start a follow-up: `POST /api/consultations/{consultation_id}/workflows/follow-up`
+
+The same `patient_id` and `source_segments`, plus the clinician's follow-up details:
 
 ```json
 {
@@ -152,11 +243,9 @@ Same `patient_id` and `source_segments`, plus the clinician's follow-up details:
 }
 ```
 
-The view always contains `"appointment_confirmed": false`.
+The view always includes `"appointment_confirmed": false`.
 
-### `POST /api/workflows/{thread_id}/resume`
-
-The doctor's decision on a paused workflow.
+### Decide: `POST /api/workflows/{thread_id}/resume`
 
 ```json
 {"action": "approve", "review_confirmed": true, "acknowledged_finding_ids": ["4be1f0a9c2d36e71"]}
@@ -165,9 +254,10 @@ The doctor's decision on a paused workflow.
 {"action": "reject"}
 ```
 
-Rules: `acknowledged_finding_ids` must equal the IDs of all NEEDS_REVIEW findings
-exactly; `review_confirmed` must be `true`; only `edit` may carry content. An edit is
-validated again and needs a fresh approval.
+**Rules for approving:**
+1. `review_confirmed` must be `true`.
+2. `acknowledged_finding_ids` must match the IDs of **all** NEEDS_REVIEW findings exactly.
+3. Only `edit` may carry content. An edit is checked again and needs a fresh approval.
 
 Saved note:
 
@@ -184,71 +274,103 @@ Created follow-up request:
  "appointment_confirmed": false, "approval_id": "e41a…"}
 ```
 
-### Medication changes in the note workflow
+### 💊 Medication changes in the note workflow
 
-The view also returns `medication_changes` (the extracted list), `medication_report`
-(its own decision and findings), `medication_conflicts` (possible allergy conflicts with
-the recorded substance, reaction and severity), and after approval `medication_status`
-(`saved` / `failed` / `save_unconfirmed`), `medication_error_code`, and
-`medication_result` (created / ended medication IDs). When `medication_changes` is not
-empty, approval also needs:
+The note view also returns:
+
+| Field | Contents |
+|---|---|
+| `medication_changes` | The extracted list |
+| `medication_report` | Its own decision and findings |
+| `medication_conflicts` | Possible allergy conflicts, with the recorded substance, reaction and severity |
+| `medication_status` | After approval: `saved` / `failed` / `save_unconfirmed` |
+| `medication_error_code`, `medication_result` | Error code; created / ended medication IDs |
+
+When `medication_changes` isn't empty, approving also needs:
 
 ```json
 {"action": "approve", "review_confirmed": true, "acknowledged_finding_ids": [],
  "medications_confirmed": true, "acknowledged_medication_finding_ids": ["…"]}
 ```
 
-An edit may carry `medication_changes` (the full edited list; removing an item rejects
-it). Extra refusal codes: `MEDICATION_REVIEW_NOT_CONFIRMED`,
-`MEDICATION_BLOCKING_FINDINGS`, `MEDICATION_ACKNOWLEDGEMENT_MISMATCH`. The patient record
-now includes each medication's `id`, `strength`, `duration`, `source_consultation_id`,
-and a `medication_history` list. See [medications.md](medications.md).
+An edit may carry `medication_changes` (the full edited list; leaving an item out rejects
+it). Extra refusal codes: `MEDICATION_REVIEW_NOT_CONFIRMED`, `MEDICATION_BLOCKING_FINDINGS`,
+`MEDICATION_ACKNOWLEDGEMENT_MISMATCH`. See [medications.md](medications.md).
 
-### `GET /api/workflows/{thread_id}`
+### Check: `GET /api/workflows/{thread_id}`
 
-Returns the current view of the clinician's own workflow (used after a page refresh).
+Returns the current view of your own workflow (used after a page refresh).
 
-## Workflow statuses and codes
+### No follow-up needed
+
+`POST /api/consultations/{consultation_id}/follow-up-not-needed` records that a signed
+note's follow-up plan needs no request. It takes a fixed reason code: `arranged_elsewhere`,
+`plan_changed` or `patient_declined`. See
+[architecture.md](architecture.md#follow-up-after-signing).
+
+---
+
+## 📖 Statuses and codes
 
 | `status` | Meaning |
 |---|---|
-| `awaiting_review` | Paused for the doctor. `refusal_code` explains why the last decision could not proceed. |
-| `blocked` | A BLOCK finding stopped the workflow. Nothing was approved or saved. Start again with corrected input. |
-| `rejected` | The doctor rejected it. Nothing was saved. |
-| `saved` | The note was saved / the follow-up request was created (confirmed by the MCP server or by the consumed approval). |
-| `failed` | Stopped with `error_code`; nothing was saved. |
-| `save_unconfirmed` | The save/create call failed in a way that leaves the outcome unknown (`error_code: save_outcome_unknown`). **Not** reported as saved, **not** retried. Check the database or dashboard before doing anything else. |
+| `awaiting_review` | ⏸ Paused for the doctor. `refusal_code` explains why the last decision couldn't go ahead. |
+| `blocked` | ⛔ A BLOCK finding stopped it. Nothing was approved or saved. Start again with corrected input. |
+| `rejected` | ↩️ The doctor rejected it. Nothing was saved. |
+| `saved` | ✅ Saved / created, confirmed by the MCP server or by the used-up approval. |
+| `failed` | ❌ Stopped with an `error_code`. Nothing was saved. |
+| `save_unconfirmed` | ❓ The save failed in a way that leaves the result unknown (`save_outcome_unknown`). **Not** reported as saved and **not** retried. Check the database or dashboard before doing anything else. |
 
-`refusal_code`: `REVIEW_NOT_CONFIRMED`, `ACKNOWLEDGEMENT_MISMATCH`, `BLOCKING_FINDINGS`,
-`INVALID_REVIEW` (malformed decision), `INVALID_EDIT` (edited content failed schema
-validation).
+<details>
+<summary><b>All <code>refusal_code</code> and <code>error_code</code> values</b></summary>
 
-`error_code`: `record_unavailable`, `mcp_unavailable`, `mcp_error`, `audit_unavailable`,
-`approval_failed`, `save_rejected`, `save_outcome_unknown`, and generation codes
-`generation_timeout`, `generation_rate_limited`, `generation_invalid_response`,
-`generation_incomplete`, `generation_refused`, `generation_auth_failed`,
-`generation_request_rejected`, `generation_service_error`, `generation_not_configured`,
-`generation_failed`.
+**`refusal_code`:** `REVIEW_NOT_CONFIRMED`, `ACKNOWLEDGEMENT_MISMATCH`,
+`BLOCKING_FINDINGS`, `INVALID_REVIEW` (malformed decision), `INVALID_EDIT` (edited content
+failed schema checks), plus the medication codes above.
 
-HTTP errors for workflows: `401` no identity, `403` another clinician's workflow,
-`404` unknown thread, `409` not waiting for review (finished, blocked, rejected,
-unconfirmed) or already being processed, `422` invalid body.
+**`error_code`:** `record_unavailable`, `mcp_unavailable`, `mcp_error`,
+`audit_unavailable`, `approval_failed`, `save_rejected`, `save_outcome_unknown`,
+`note_locked`, and the generation codes `generation_timeout`, `generation_rate_limited`,
+`generation_invalid_response`, `generation_incomplete`, `generation_refused`,
+`generation_auth_failed`, `generation_request_rejected`, `generation_service_error`,
+`generation_not_configured`, `generation_failed`.
 
-## Resume behaviour
+</details>
 
-- Pausing uses LangGraph `interrupt()`; the state is saved by the checkpointer after
-  every node. With `WORKFLOW_CHECKPOINTER=postgres` a paused workflow can be resumed
-  after a backend restart; with the default in-memory saver it is lost.
-- One resume at a time per thread (an in-process lock). A second concurrent resume
-  gets `409`. The lock is per backend process.
-- A finished workflow (saved, blocked, rejected, failed, save_unconfirmed) cannot be
-  resumed; there is no automatic retry of a save.
-- Thread IDs never expire; there is no TTL on checkpoints.
+**HTTP errors for workflows:**
 
-## Milestone 7 single-call endpoints (still available)
+| Status | Meaning |
+|---|---|
+| `401` | Not signed in |
+| `403` | Another clinician's workflow |
+| `404` | Unknown thread |
+| `409` | Not waiting for review (finished, blocked, rejected, unconfirmed), already being processed, or note locked |
+| `422` | Invalid body |
 
-`POST /api/consultations/{id}/clinical-note/validate`, `…/clinical-note/approve`,
-`…/follow-up-request/validate`, `…/follow-up-request/approve`. They run the same
-guardrails, approval gate, and MCP tools in one request without LangGraph. The approve
-endpoints return `409` with `refusal_code`, `message`, and `report` when the gate
-refuses. The React app uses the workflow endpoints.
+## ⏯️ Resume behaviour
+
+- Pausing uses LangGraph `interrupt()`. The checkpointer saves state after every step.
+- With `WORKFLOW_CHECKPOINTER=postgres`, a paused workflow survives a backend restart. With
+  the default in-memory mode, it's lost.
+- **One resume at a time per thread** (an in-process lock). A second resume at the same
+  time gets `409`. The lock is per backend process.
+- A finished workflow (saved, blocked, rejected, failed, save_unconfirmed) can't be resumed,
+  and a save is never retried automatically.
+- Thread IDs never expire. There is no time limit on checkpoints.
+
+---
+
+## 🧩 Single-call endpoints (older)
+
+These run the same guardrails, approval gate and MCP tools in **one request, without
+LangGraph**. The React app uses the workflow endpoints instead.
+
+| Endpoint | Effect |
+|---|---|
+| `POST /api/consultations/{id}/clinical-note/validate` | Run guardrails. Writes nothing. |
+| `POST /api/consultations/{id}/clinical-note/approve` | Guardrails → gate → MCP approve → save |
+| `POST /api/consultations/{id}/follow-up-request/validate` | Run follow-up guardrails |
+| `POST /api/consultations/{id}/follow-up-request/approve` | Guardrails → gate → MCP approve → create (`pending_scheduling`) |
+
+When the gate refuses, the approve endpoints return `409` with `refusal_code`, `message`
+and `report`.

@@ -1,72 +1,89 @@
-# Clinical Documentation MCP Server
+# 🧰 MCP server
 
-This is an independent Python MCP server. It uses the official MCP Python SDK (`mcp`
-2.3.0 in the current `uv.lock`) and connects directly to the existing PostgreSQL
-schema through SQLAlchemy 2.0 and psycopg 3. It does not run inside FastAPI and does
-not import backend application code.
+[← Back to README](../README.md) · [All docs](../docs/README.md)
 
-The read-only `get_patient_record` tool requires `patient_id`, `consultation_id`, and
-`requesting_user_id`. It returns the record only when the consultation belongs to the
-patient and the requester is that consultation's clinician. It returns demographics,
-medical conditions, `current` and `unknown`-status medication rows, and recorded
-allergy information. Empty collections are reported as missing records, not as
-clinical negatives; unknown allergy status is preserved as `unknown`. Every read,
-denial, and not-found lookup is audited (`patient_record.read` /
-`patient_record.access_denied`) with identifiers and fixed codes only, never names,
-dates of birth, or clinical text. The requester identity is claimed by the backend
-(development mode, recorded as `auth_mode: development`); it is not authenticated.
+> [!NOTE]
+> **At a glance:** an independent Python server built on the official MCP Python SDK
+> (`mcp` 2.3.0 in `uv.lock`). It is the **only component that reads or writes clinical
+> records**, talking to PostgreSQL through SQLAlchemy 2.0 and psycopg 3. It doesn't run inside
+> FastAPI and doesn't import any backend code.
 
-The `approve_clinical_note` and `approve_follow_up_request` tools record that the
-consultation's clinician reviewed and approved exact content (`review_confirmed` must
-be `true`). They compute the content hash with the same serializers the save/create
-tools use, so verification and single-use consumption stay in those tools unchanged.
-Approvals are only allowed for `in_progress` or `completed` consultations and are
-audited (`*.approval_recorded` / `*.approval_refused`).
+---
 
-The `save_clinical_note` tool persists a structured, versioned note only when a
-single-use PostgreSQL approval matches the exact canonical content and next version.
-The approval must be approved by the clinician assigned to the consultation. The tool
-does not create approvals (see `approve_clinical_note`) and never trusts a caller- or
-LLM-supplied approval flag.
+## 🛠️ The tools
 
-The `create_follow_up_request` tool requires a separate approval with purpose
-`follow_up_request`, a matching content hash, and explicit patient acceptance. It
-creates only a `pending_scheduling` request; it never books or confirms an appointment.
+| Tool | Type | What it does |
+|---|---|---|
+| `health_check` | – | Non-clinical liveness check |
+| `get_patient_record` | 📖 read | Returns the record only if the consultation belongs to the patient **and** the requester is that consultation's clinician |
+| `approve_clinical_note` | ✅ approve | Records that the clinician approved this exact note content |
+| `save_clinical_note` | 💾 save | Saves the note only with a matching, unused approval |
+| `approve_follow_up_request` | ✅ approve | Approves this exact follow-up request |
+| `create_follow_up_request` | 💾 save | Creates a `pending_scheduling` request, never a booked appointment |
+| `approve_medication_changes` | ✅ approve | Approves one exact batch of medication changes |
+| `save_medication_changes` | 💾 save | Applies that batch |
+| `record_follow_up_not_needed` | 💾 save | Records that a signed note's follow-up plan needs no request |
+| `record_audit_event` | 📋 audit | Records non-clinical application events |
 
-The `approve_medication_changes` and `save_medication_changes` tools record and apply
-one exact batch of clinician-approved medication changes (new, change, discontinue). The
-batch is hashed canonically. The save verifies the approval (purpose
-`medication_changes`, same consultation and clinician, unused), checks that any changed or
-stopped medication is still active for the patient, then inserts or ends the rows,
-consumes the approval, and audits counts only, all in one transaction. Changed and
-stopped rows become `historical`; nothing is deleted. This is documentation only and
-issues no prescription.
+<details>
+<summary><b><code>get_patient_record</code>: details</b></summary>
 
-The `record_follow_up_not_needed` tool records the clinician's decision that a signed
-note's follow-up plan needs no follow-up request. It takes a fixed reason code
-(`arranged_elsewhere`, `plan_changed`, `patient_declined`), never free text. It requires
-the consultation's clinician, a signed note, no active follow-up request (rejected or
-cancelled ones do not count), and no earlier decision. The decision is stored on the
-consultation and audited as `follow_up.not_needed_recorded`.
+- Needs `patient_id`, `consultation_id` and `requesting_user_id`.
+- Returns demographics, medical conditions, `current` and `unknown` medications (with each
+  row's `id`, strength, duration and source consultation), a `medication_history` list, and
+  recorded allergy information.
+- **Empty lists are reported as missing records, not as clinical negatives.** Unknown allergy
+  status stays `unknown`.
+- Every read, denial and not-found lookup is audited (`patient_record.read` /
+  `patient_record.access_denied`) with IDs and fixed codes only: never names, dates of birth
+  or clinical text.
 
-The `record_audit_event` tool is restricted to non-clinical MCP/application event
-types, including the workflow events `workflow.started`, `workflow.blocked`, and
-`workflow.rejected` (details limited to `workflow_type` and `auth_mode`). It records the MCP service as the actor because this prototype has no
-authenticated caller identity. Clinical-note and follow-up success events are written
-internally by their respective services in the same transaction as the clinical
-write, approval consumption, and request creation.
+</details>
 
-## Start PostgreSQL and run (Windows PowerShell)
+<details>
+<summary><b>Approval and save tools: details</b></summary>
 
-Start the existing PostgreSQL Compose service from the repository root:
+- **Approvals** (`approve_clinical_note`, `approve_follow_up_request`) need
+  `review_confirmed: true` and work only for `in_progress` or `completed` consultations. They
+  hash the content with the **same serializers** the save tools use, and are audited
+  (`*.approval_recorded` / `*.approval_refused`). A note approval is refused if the
+  consultation already has a signed note (`note_locked`).
+- **`save_clinical_note`** saves a structured, versioned note only when a single-use approval
+  matches the exact content and next version, and was given by the consultation's clinician.
+  It never creates approvals and never trusts a caller- or AI-supplied approval flag.
+- **`create_follow_up_request`** needs a separate approval with purpose `follow_up_request`, a
+  matching hash and explicit patient acceptance.
+- **Medication tools** hash the batch, then on save check the approval (purpose
+  `medication_changes`, same consultation and clinician, unused) and that any changed or
+  stopped medication is still active. Rows are inserted or ended, the approval is used up, and
+  counts are audited, **all in one transaction**. Changed and stopped rows become
+  `historical`; nothing is deleted. Documentation only: no prescription is issued.
+- **`record_follow_up_not_needed`** takes a fixed reason (`arranged_elsewhere`,
+  `plan_changed`, `patient_declined`), never free text. It needs the consultation's clinician,
+  a signed note, no active request (rejected or cancelled don't count) and no earlier
+  decision. Audited as `follow_up.not_needed_recorded`.
+- **`record_audit_event`** accepts only non-clinical event types, including
+  `workflow.started` / `workflow.blocked` / `workflow.rejected` (details limited to
+  `workflow_type` and `auth_mode`). It records the MCP service as the actor. Clinical success
+  events are written by the services themselves, in the same transaction as the clinical
+  write.
+
+</details>
+
+> [!IMPORTANT]
+> The requester identity is **claimed by the backend** and recorded as
+> `auth_mode: development`. The backend → MCP connection isn't authenticated yet
+> ([security.md](../docs/security.md)).
+
+---
+
+## 🚀 Run it (Windows PowerShell)
 
 ```powershell
+# From the repository root: start PostgreSQL
 docker compose --env-file .\backend\.env up -d --wait db
-```
 
-In another PowerShell terminal, run the MCP server:
-
-```powershell
+# Apply migrations, then start the server
 Set-Location .\backend
 uv run alembic upgrade head
 Set-Location ..\mcp-server
@@ -74,12 +91,12 @@ uv sync
 uv run python main.py
 ```
 
-The server reads `DATABASE_URL` from the backend environment file, so it connects to
-the same database as FastAPI. No credentials are stored in the MCP project. The
-database uses host port 5433 by default; FastAPI remains on port 8000. The MCP server
-binds to `127.0.0.1:8001`, with endpoint `http://127.0.0.1:8001/mcp`.
+- The server reads `DATABASE_URL` from `backend/.env`, so it uses the same database as
+  FastAPI. **No credentials are stored in this project.**
+- It listens on **`127.0.0.1:8001`**, endpoint `http://127.0.0.1:8001/mcp`. The database uses
+  port 5433, and FastAPI uses 8000.
 
-The host and port can be overridden for local development:
+Override the host or port for local development:
 
 ```powershell
 $env:MCP_SERVER_HOST = "127.0.0.1"
@@ -87,75 +104,84 @@ $env:MCP_SERVER_PORT = "8001"
 uv run python main.py
 ```
 
-Run `python main.py` directly so the configured host and port are used. The SDK CLI
-can select transport defaults independently and may not apply these settings.
-If startup reports that port 8001 is already in use, inspect its owner before
-stopping anything:
+> [!TIP]
+> Use `python main.py` directly so these settings apply (the SDK CLI may pick its own
+> defaults). If port 8001 is already in use, check what owns it before stopping anything:
+> `Get-NetTCPConnection -LocalPort 8001 -State Listen | Select-Object LocalAddress, LocalPort, OwningProcess`.
+> **Never move MCP to port 8000**: that belongs to FastAPI.
 
-```powershell
-Get-NetTCPConnection -LocalPort 8001 -State Listen |
-    Select-Object LocalAddress, LocalPort, OwningProcess
-```
+---
 
-The MCP server must not be switched to port 8000 to work around a conflict; that port
-belongs to the FastAPI backend.
+## 🔍 Explore with MCP Inspector
 
-## Inspect with MCP Inspector
-
-Keep the server running in one terminal. In a second PowerShell terminal, launch the
-official Inspector:
+With the server running, open a second terminal:
 
 ```powershell
 npx -y @modelcontextprotocol/inspector
 ```
 
-In the Inspector page, select **Streamable HTTP**, enter
-`http://127.0.0.1:8001/mcp`, and connect. Open **Tools** to list `health_check`,
-`get_patient_record`, `approve_clinical_note`, `save_clinical_note`,
-`approve_follow_up_request`, `create_follow_up_request`, and `record_audit_event`.
+In Inspector, choose **Streamable HTTP**, enter `http://127.0.0.1:8001/mcp`, connect, and open
+**Tools** to see all ten tools.
 
-To call `get_patient_record` with a clearly fictional record, seed the existing
-development database and look up its UUID. From the repository root:
+### Read a synthetic patient record
+
+Seed the fictional data and look up the IDs (from the repository root):
 
 ```powershell
 Set-Location .\backend
 uv run --env-file .\.env python -m app.scripts.seed_database
 Set-Location ..
-docker compose --env-file .\backend\.env exec db psql -U clinical_app -d clinical_documentation -c "SELECT id, reference_code FROM patients WHERE reference_code = 'SYNTHETIC-DEMO-001';"
-```
-
-In Inspector, select `get_patient_record`, paste the returned UUIDs as `patient_id`,
-`consultation_id`, and `requesting_user_id` (the consultation's clinician; see the
-query below), and run the tool. Its result has `patient`, `medical_conditions`,
-`current_medications`, and `allergies` sections.
-
-### Prepare a synthetic approval for Inspector
-
-Prefer the `approve_clinical_note` / `approve_follow_up_request` tools, or the backend
-`/approve` endpoints, which create approvals after clinician review. The manual SQL
-below remains for low-level demonstration only. For a local portfolio demonstration
-only, create a clearly synthetic approval directly in your local
-development database after applying the latest migration and seeding the fictional
-development records. Never use this setup against production or real patient data.
-
-Retrieve the fictional patient's IDs:
-
-```powershell
 docker compose --env-file .\backend\.env exec db psql -U clinical_app -d clinical_documentation -c "SELECT p.id AS patient_id, c.id AS consultation_id, u.id AS clinician_id FROM patients p JOIN consultations c ON c.patient_id = p.id JOIN users u ON u.id = c.clinician_id WHERE p.reference_code = 'SYNTHETIC-DEMO-001' AND u.email = 'example.clinician@example.invalid';"
 ```
 
-In the MCP server directory, compute the hash for the same synthetic content that
-will be sent to Inspector:
+In Inspector, run `get_patient_record` with those IDs as `patient_id`, `consultation_id` and
+`requesting_user_id` (the clinician). The result has `patient`, `medical_conditions`,
+`current_medications` and `allergies` sections.
+
+### Record a synthetic audit event
+
+Run `record_audit_event` with:
+
+```json
+{
+  "action": "mcp.tool_invoked",
+  "record_type": "mcp_tool",
+  "record_id": "11111111-2222-4333-8444-555555555555",
+  "outcome": "success",
+  "details": {"workflow_stage": "manual_event", "tool_name": "health_check"}
+}
+```
+
+It returns an event ID, the outcome, the service actor and a correlation ID. Check the row in
+pgAdmin:
+
+```sql
+SELECT id, actor_type, actor_identifier, action, record_type, record_id,
+       patient_id, consultation_id, occurred_at, outcome, correlation_id, details
+FROM audit_events WHERE id = '<event-id>';
+```
+
+The tool doesn't accept a caller-supplied actor, patient or consultation. Detail keys and
+values are allowlisted; clinical text, transcripts, credentials and free text are rejected.
+It also can't submit the internal clinical-note or follow-up actions, which prevents fake
+success events.
+
+<details>
+<summary><b>Advanced: hand-made synthetic approvals for Inspector</b></summary>
+
+> [!CAUTION]
+> **For a local portfolio demonstration only.** Normally use the `approve_*` tools or the app,
+> which create approvals after clinician review. Never do this against production or real
+> data.
+
+**A note approval.** From `mcp-server\`, compute the hash of the content you'll send:
 
 ```powershell
-Set-Location .\mcp-server
 $contentHash = uv run python -c "from services.clinical_notes import serialize_note_content; print(serialize_note_content({'assessment': 'Synthetic portfolio test.'})[1])"
 $contentHash
 ```
 
-Using pgAdmin or `psql`, insert an approval for version 1, replacing the UUID
-placeholders with the IDs above and the hash placeholder with the value printed by
-`$contentHash`:
+Insert an approval for version 1 (replace the placeholders):
 
 ```sql
 INSERT INTO approvals (
@@ -168,32 +194,17 @@ VALUES (
 );
 ```
 
-This synthetic row represents approval by the assigned clinician; the MCP server
-still verifies its decision, clinician, consultation, exact content hash, and
-version, then consumes it atomically. In Inspector, submit the matching patient,
-consultation, and approval IDs with:
+Call `save_clinical_note` with the matching patient, consultation and approval IDs and:
 
 ```json
-{
-  "content": {
-    "assessment": "Synthetic portfolio test."
-  }
-}
+{"content": {"assessment": "Synthetic portfolio test."}}
 ```
 
-The tool returns the saved note UUID, version, status, and approval-consumed flag.
-The same approval cannot be submitted twice. Do not use real clinical content in
-this local demonstration.
+It returns the note ID, version, status and an approval-used flag. The server still checks the
+decision, clinician, consultation, hash and version, and the same approval can't be used twice.
 
-### Prepare a synthetic follow-up approval for Inspector
-
-Follow-up approvals use the same local-only synthetic setup, but have purpose
-`follow_up_request` and cannot authorize a clinical note. The approved hash binds the
-exact patient, consultation, follow-up type, interval, reason, and patient response.
-The interval is a request only; it is not an appointment date.
-
-From `mcp-server\`, calculate the approval hash using the fictional patient and
-consultation UUIDs from the query above:
+**A follow-up approval.** Purpose `follow_up_request`; it can't authorise a note. The hash
+binds the patient, consultation, type, interval, reason and patient response:
 
 ```powershell
 $patientId = '<patient-id>'
@@ -203,9 +214,6 @@ $approvalHash
 $approvalId = [guid]::NewGuid().ToString()
 $approvalId
 ```
-
-In pgAdmin or `psql`, insert a local synthetic approval with the clinician UUID from
-the query and the printed hash:
 
 ```sql
 INSERT INTO approvals (
@@ -220,7 +228,7 @@ VALUES (
 );
 ```
 
-In Inspector, call `create_follow_up_request` with:
+Call `create_follow_up_request` with:
 
 ```json
 {
@@ -235,63 +243,28 @@ In Inspector, call `create_follow_up_request` with:
 }
 ```
 
-The expected response has `status: "pending_scheduling"` and
-`appointment_confirmed: false`; `scheduled_for` remains empty until a separate
-scheduling workflow confirms an appointment. Declined or undocumented patient
-acceptance, unstructured intervals, missing or mismatched approval, and an already
-scheduled follow-up are rejected without creating a request.
+**Expect** `status: "pending_scheduling"` and `appointment_confirmed: false`, with
+`scheduled_for` empty. Declined or undocumented acceptance, unstructured intervals, missing or
+mismatched approvals, and already-scheduled requests are rejected without creating anything.
 
-### Verify audit events in MCP Inspector and pgAdmin
+</details>
 
-Select `record_audit_event` in Inspector and submit a synthetic, non-clinical event:
+The `[cli]` extra also includes the SDK's `mcp` CLI (`uv run mcp dev main.py` for stdio
+development), but this project runs over Streamable HTTP with `uv run python main.py`.
 
-```json
-{
-  "action": "mcp.tool_invoked",
-  "record_type": "mcp_tool",
-  "record_id": "11111111-2222-4333-8444-555555555555",
-  "outcome": "success",
-  "details": {
-    "workflow_stage": "manual_event",
-    "tool_name": "health_check"
-  }
-}
-```
+---
 
-The tool returns an event UUID, outcome, service actor identity, and correlation ID.
-In pgAdmin's Query Tool, inspect the saved row using the returned `event_id`:
-
-```sql
-SELECT id, actor_type, actor_identifier, action, record_type, record_id,
-       patient_id, consultation_id, occurred_at, outcome, correlation_id, details
-FROM audit_events
-WHERE id = '<event-id>';
-```
-
-The tool does not accept a caller-supplied actor identity, patient reference, or
-consultation reference. Metadata keys and values are allowlisted; clinical text,
-transcripts, credentials, and arbitrary free text are rejected. The public tool also
-cannot submit the internal clinical-note or follow-up actions, preventing duplicate
-or misleading success events.
-
-The `[cli]` extra also includes the SDK's `mcp` CLI; `uv run mcp dev main.py` is
-available for the SDK's stdio development workflow, but this project runs the actual
-server over Streamable HTTP with `uv run python main.py`.
-
-## Tests
-
-From `mcp-server\`, load the backend environment so the tests can use the separate
-`TEST_DATABASE_URL`:
+## 🧪 Tests
 
 ```powershell
 uv run pytest
 ```
 
-Database tests require the configured PostgreSQL test database name to end in
-`_test`. They insert only synthetic rows inside a transaction and roll it back;
-they never connect tests to the application database. The test database must already
-have the latest Alembic schema applied. Apply the migration to the test database
-from `backend\` without printing its connection string:
+- Database tests need `TEST_DATABASE_URL` (in `backend/.env`) to name a database ending in
+  `_test`. They insert synthetic rows inside a transaction and roll it back. They never touch
+  the app database.
+- The test database needs the latest migrations. Apply them from `backend\` without printing
+  the connection string:
 
 ```powershell
 Set-Location ..\backend
@@ -306,27 +279,24 @@ Set-Location ..\mcp-server
 uv run pytest
 ```
 
-If the test database already has the original tables but no `alembic_version` row,
-verify that its schema matches the initial migration and run
-`uv run alembic stamp 4487dc5c74e7` once before `upgrade head`. Stamping records the
-existing baseline; it does not create or alter tables.
+If the test database already has the original tables but no `alembic_version` row, check that
+its schema matches the first migration, then run `uv run alembic stamp 4487dc5c74e7` once
+before `upgrade head`. Stamping records the starting point; it doesn't change any tables.
 
-## Security boundary
+---
 
-The patient lookup is read-only, and write tools do not log note or reason content.
-The audit service exposes insertion only; it has no ordinary update or delete
-operation. This is application-level append-only behavior, not a guarantee of
-tamper-proof storage. Production should use a database role limited to audit inserts
-and reads, tightly restrict migration/administrative roles, define retention and
-review policies, and add independent tamper-evidence controls such as protected
-off-site log replication.
+## 🔐 Security boundary
 
-This prototype does not authenticate callers or authorize patient access or writes.
-The fixed `clinical-documentation-mcp` service actor identifies the component that
-recorded an event, not the human who initiated it. Production must supply trusted
-authenticated actor identity, patient-level authorization, and a clinician approval
-workflow. Internal success audit rows roll back with their associated clinical
-transaction. Approval rejection and already-scheduled failures are recorded in a
-separate transaction only after the clinical transaction has rolled back; a database
-outage prevents durable failure logging. Direct database approval setup is only for
-synthetic local testing.
+- The patient lookup is read-only, and write tools don't log note or reason content.
+- The audit service only inserts; there's no ordinary update or delete. This is append-only
+  **in the application**, not tamper-proof storage.
+- The fixed `clinical-documentation-mcp` service actor identifies the component that wrote an
+  event, not the person who started it.
+- Success audit rows roll back with their clinical transaction. Refusals and
+  "already scheduled" failures are recorded in a separate transaction after the rollback, so
+  a database outage prevents failure logging.
+
+**Production would need:** authenticated callers with a trusted user identity, patient-level
+authorisation, a database role limited to audit inserts and reads, tightly restricted admin
+roles, retention and review policies, and independent tamper-evidence (for example protected
+off-site log copies).
