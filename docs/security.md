@@ -1,4 +1,4 @@
-# Security and privacy review (Milestone 11)
+# Security and privacy review
 
 Scope: the whole repository as of 2026-11-26. **This prototype is not production-ready.**
 It has no real authentication or authorisation and must be used with synthetic data
