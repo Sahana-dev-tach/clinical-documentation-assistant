@@ -1,0 +1,1 @@
+"""Synchronous SQLAlchemy database configuration."""

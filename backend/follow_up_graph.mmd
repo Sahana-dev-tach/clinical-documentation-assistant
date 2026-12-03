@@ -1,0 +1,47 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	record_start(record_start)
+	validate_input(validate_input)
+	get_patient(get_patient)
+	validate_follow_up(validate_follow_up)
+	doctor_review(doctor_review)
+	approval_gate(approval_gate)
+	approve_follow_up(approve_follow_up)
+	save_follow_up(save_follow_up)
+	record_blocked(record_blocked)
+	record_rejected(record_rejected)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> record_start;
+	approval_gate -.-> approve_follow_up;
+	approval_gate -.-> doctor_review;
+	approve_follow_up -. &nbsp;stop&nbsp; .-> __end__;
+	approve_follow_up -. &nbsp;blocked&nbsp; .-> record_blocked;
+	approve_follow_up -. &nbsp;continue&nbsp; .-> save_follow_up;
+	doctor_review -.-> approval_gate;
+	doctor_review -.-> record_rejected;
+	doctor_review -.-> validate_follow_up;
+	get_patient -. &nbsp;stop&nbsp; .-> __end__;
+	get_patient -. &nbsp;blocked&nbsp; .-> record_blocked;
+	get_patient -. &nbsp;continue&nbsp; .-> validate_follow_up;
+	record_start -. &nbsp;stop&nbsp; .-> __end__;
+	record_start -. &nbsp;blocked&nbsp; .-> record_blocked;
+	record_start -. &nbsp;continue&nbsp; .-> validate_input;
+	validate_follow_up -. &nbsp;stop&nbsp; .-> __end__;
+	validate_follow_up -. &nbsp;continue&nbsp; .-> doctor_review;
+	validate_follow_up -. &nbsp;blocked&nbsp; .-> record_blocked;
+	validate_input -. &nbsp;stop&nbsp; .-> __end__;
+	validate_input -. &nbsp;continue&nbsp; .-> get_patient;
+	validate_input -. &nbsp;blocked&nbsp; .-> record_blocked;
+	record_blocked --> __end__;
+	record_rejected --> __end__;
+	save_follow_up --> __end__;
+	doctor_review -.-> doctor_review;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+

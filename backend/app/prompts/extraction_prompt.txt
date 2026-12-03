@@ -1,0 +1,1 @@
+Description: Placeholder for a future clinical information extraction prompt.

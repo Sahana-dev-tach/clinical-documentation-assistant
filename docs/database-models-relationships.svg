@@ -1,0 +1,318 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="2240" viewBox="0 0 1920 2240" role="img" aria-labelledby="title description">
+  <title id="title">Clinical Documentation Assistant database models and relationships</title>
+  <desc id="description">Interview reference diagram showing the fields, keys, constraints, and relationships for ten PostgreSQL tables.</desc>
+  <defs>
+    <style>
+      .title { font: 700 42px "Segoe UI", Arial, sans-serif; fill: #10233f; }
+      .subtitle { font: 400 20px "Segoe UI", Arial, sans-serif; fill: #53647b; }
+      .legend { font: 600 16px "Segoe UI", Arial, sans-serif; fill: #263b56; }
+      .card { fill: #ffffff; stroke: #d7e0eb; stroke-width: 2; }
+      .table-title { font: 700 23px "Segoe UI", Arial, sans-serif; fill: #ffffff; }
+      .table-purpose { font: 400 15px "Segoe UI", Arial, sans-serif; fill: #e8efff; }
+      .field { font: 600 16px Consolas, "Courier New", monospace; fill: #1b2c43; }
+      .type { font: 400 15px "Segoe UI", Arial, sans-serif; fill: #586a81; }
+      .key { font: 700 13px "Segoe UI", Arial, sans-serif; fill: #334d6b; }
+      .note-title { font: 700 16px "Segoe UI", Arial, sans-serif; fill: #233b5b; }
+      .note { font: 400 15px "Segoe UI", Arial, sans-serif; fill: #40536d; }
+      .section-title { font: 700 20px "Segoe UI", Arial, sans-serif; fill: #10233f; }
+      .relation { font: 600 16px "Segoe UI", Arial, sans-serif; fill: #223b59; }
+      .relation-detail { font: 400 15px "Segoe UI", Arial, sans-serif; fill: #52657d; }
+      .footer { font: 400 14px "Segoe UI", Arial, sans-serif; fill: #677990; }
+      .rule { stroke: #e8edf3; stroke-width: 1; }
+    </style>
+  </defs>
+
+  <rect width="1920" height="2240" fill="#f3f6fb"/>
+  <text id="title" class="title" x="48" y="62">Clinical Documentation Assistant · Database Map</text>
+  <text class="subtitle" x="50" y="99">10 SQLAlchemy tables · PostgreSQL UUIDs · follow each FK arrow to its referenced table</text>
+
+  <g transform="translate(50 124)">
+    <rect x="0" y="-17" width="1820" height="42" rx="12" fill="#e7edf6"/>
+    <text class="legend" x="18" y="10">PK primary key</text>
+    <text class="legend" x="180" y="10">FK foreign key</text>
+    <text class="legend" x="344" y="10">U unique</text>
+    <text class="legend" x="450" y="10">NN required</text>
+    <text class="legend" x="585" y="10">NULL optional</text>
+    <text class="legend" x="750" y="10">1 : N one-to-many</text>
+    <text class="legend" x="970" y="10">TIMESTAMPTZ timezone-aware timestamp</text>
+    <text class="legend" x="1400" y="10">JSONB PostgreSQL JSON</text>
+  </g>
+
+  <!-- Users -->
+  <g>
+    <rect class="card" x="40" y="190" width="580" height="266" rx="16"/>
+    <path d="M56 190 H604 Q620 190 620 206 V246 H40 V206 Q40 190 56 190Z" fill="#4058a8"/>
+    <text class="table-title" x="62" y="225">users</text>
+    <text class="table-purpose" x="155" y="224">clinicians and human actors</text>
+    <text class="field" x="62" y="278">id</text><text class="type" x="390" y="278">UUID</text><text class="key" x="520" y="278">PK · NN</text>
+    <line class="rule" x1="60" y1="291" x2="600" y2="291"/>
+    <text class="field" x="62" y="310">email</text><text class="type" x="390" y="310">VARCHAR(320)</text><text class="key" x="520" y="310">U · NN</text>
+    <line class="rule" x1="60" y1="323" x2="600" y2="323"/>
+    <text class="field" x="62" y="342">display_name</text><text class="type" x="390" y="342">VARCHAR(200)</text><text class="key" x="520" y="342">NN</text>
+    <line class="rule" x1="60" y1="355" x2="600" y2="355"/>
+    <text class="field" x="62" y="374">created_at</text><text class="type" x="390" y="374">TIMESTAMPTZ</text><text class="key" x="520" y="374">NN</text>
+    <line class="rule" x1="60" y1="387" x2="600" y2="387"/>
+    <text class="field" x="62" y="406">updated_at</text><text class="type" x="390" y="406">TIMESTAMPTZ</text><text class="key" x="520" y="406">NN</text>
+    <text class="note" x="62" y="438">Referenced by consultations, notes, approvals, follow-ups, audits.</text>
+  </g>
+
+  <!-- Patients -->
+  <g>
+    <rect class="card" x="40" y="485" width="580" height="330" rx="16"/>
+    <path d="M56 485 H604 Q620 485 620 501 V541 H40 V501 Q40 485 56 485Z" fill="#0f766e"/>
+    <text class="table-title" x="62" y="520">patients</text>
+    <text class="table-purpose" x="180" y="519">one canonical patient identity</text>
+    <text class="field" x="62" y="573">id</text><text class="type" x="390" y="573">UUID</text><text class="key" x="520" y="573">PK · NN</text>
+    <line class="rule" x1="60" y1="586" x2="600" y2="586"/>
+    <text class="field" x="62" y="605">reference_code</text><text class="type" x="390" y="605">VARCHAR(80)</text><text class="key" x="520" y="605">U · NN</text>
+    <line class="rule" x1="60" y1="618" x2="600" y2="618"/>
+    <text class="field" x="62" y="637">given_name</text><text class="type" x="390" y="637">VARCHAR(120)</text><text class="key" x="520" y="637">NN</text>
+    <line class="rule" x1="60" y1="650" x2="600" y2="650"/>
+    <text class="field" x="62" y="669">family_name</text><text class="type" x="390" y="669">VARCHAR(120)</text><text class="key" x="520" y="669">NN</text>
+    <line class="rule" x1="60" y1="682" x2="600" y2="682"/>
+    <text class="field" x="62" y="701">date_of_birth</text><text class="type" x="390" y="701">DATE</text><text class="key" x="520" y="701">NULL</text>
+    <line class="rule" x1="60" y1="714" x2="600" y2="714"/>
+    <text class="field" x="62" y="733">created_at</text><text class="type" x="390" y="733">TIMESTAMPTZ</text><text class="key" x="520" y="733">NN</text>
+    <line class="rule" x1="60" y1="746" x2="600" y2="746"/>
+    <text class="field" x="62" y="765">updated_at</text><text class="type" x="390" y="765">TIMESTAMPTZ</text><text class="key" x="520" y="765">NN</text>
+    <text class="note" x="62" y="797">Patient details live here, not duplicated in encounters.</text>
+  </g>
+
+  <!-- Medical conditions -->
+  <g>
+    <rect class="card" x="40" y="845" width="580" height="266" rx="16"/>
+    <path d="M56 845 H604 Q620 845 620 861 V901 H40 V861 Q40 845 56 845Z" fill="#0f766e"/>
+    <text class="table-title" x="62" y="880">medical_conditions</text>
+    <text class="table-purpose" x="342" y="879">patient history</text>
+    <text class="field" x="62" y="933">id</text><text class="type" x="390" y="933">UUID</text><text class="key" x="520" y="933">PK · NN</text>
+    <line class="rule" x1="60" y1="946" x2="600" y2="946"/>
+    <text class="field" x="62" y="965">patient_id → patients.id</text><text class="type" x="390" y="965">UUID FK</text><text class="key" x="520" y="965">NN</text>
+    <line class="rule" x1="60" y1="978" x2="600" y2="978"/>
+    <text class="field" x="62" y="997">name</text><text class="type" x="390" y="997">VARCHAR(240)</text><text class="key" x="520" y="997">NN</text>
+    <line class="rule" x1="60" y1="1010" x2="600" y2="1010"/>
+    <text class="field" x="62" y="1029">status</text><text class="type" x="390" y="1029">VARCHAR(24)</text><text class="key" x="520" y="1029">NN</text>
+    <text class="note" x="62" y="1062">Status: active · resolved · unknown</text>
+    <text class="note" x="62" y="1087">Also includes created_at and updated_at timestamps.</text>
+  </g>
+
+  <!-- Medications -->
+  <g>
+    <rect class="card" x="40" y="1140" width="580" height="426" rx="16"/>
+    <path d="M56 1140 H604 Q620 1140 620 1156 V1196 H40 V1156 Q40 1140 56 1140Z" fill="#0f766e"/>
+    <text class="table-title" x="62" y="1175">medications</text>
+    <text class="table-purpose" x="218" y="1174">patient medication records</text>
+    <text class="field" x="62" y="1228">id</text><text class="type" x="390" y="1228">UUID</text><text class="key" x="520" y="1228">PK · NN</text>
+    <line class="rule" x1="60" y1="1241" x2="600" y2="1241"/>
+    <text class="field" x="62" y="1260">patient_id → patients.id</text><text class="type" x="390" y="1260">UUID FK</text><text class="key" x="520" y="1260">NN</text>
+    <line class="rule" x1="60" y1="1273" x2="600" y2="1273"/>
+    <text class="field" x="62" y="1292">name</text><text class="type" x="390" y="1292">VARCHAR(240)</text><text class="key" x="520" y="1292">NN</text>
+    <line class="rule" x1="60" y1="1305" x2="600" y2="1305"/>
+    <text class="field" x="62" y="1324">dose</text><text class="type" x="390" y="1324">VARCHAR(120)</text><text class="key" x="520" y="1324">NULL</text>
+    <line class="rule" x1="60" y1="1337" x2="600" y2="1337"/>
+    <text class="field" x="62" y="1356">route</text><text class="type" x="390" y="1356">VARCHAR(120)</text><text class="key" x="520" y="1356">NULL</text>
+    <line class="rule" x1="60" y1="1369" x2="600" y2="1369"/>
+    <text class="field" x="62" y="1388">frequency</text><text class="type" x="390" y="1388">TEXT</text><text class="key" x="520" y="1388">NULL</text>
+    <line class="rule" x1="60" y1="1401" x2="600" y2="1401"/>
+    <text class="field" x="62" y="1420">status</text><text class="type" x="390" y="1420">VARCHAR(24)</text><text class="key" x="520" y="1420">NN</text>
+    <line class="rule" x1="60" y1="1433" x2="600" y2="1433"/>
+    <text class="field" x="62" y="1452">started_on</text><text class="type" x="390" y="1452">DATE</text><text class="key" x="520" y="1452">NULL</text>
+    <line class="rule" x1="60" y1="1465" x2="600" y2="1465"/>
+    <text class="field" x="62" y="1484">ended_on</text><text class="type" x="390" y="1484">DATE</text><text class="key" x="520" y="1484">NULL</text>
+    <text class="note" x="62" y="1520">Status: current · historical · unknown</text>
+    <text class="note" x="62" y="1545">Also includes created_at and updated_at timestamps.</text>
+  </g>
+
+  <!-- Consultations -->
+  <g>
+    <rect class="card" x="670" y="190" width="580" height="362" rx="16"/>
+    <path d="M686 190 H1234 Q1250 190 1250 206 V246 H670 V206 Q670 190 686 190Z" fill="#2563a6"/>
+    <text class="table-title" x="692" y="225">consultations</text>
+    <text class="table-purpose" x="875" y="224">encounter between patient and clinician</text>
+    <text class="field" x="692" y="278">id</text><text class="type" x="1020" y="278">UUID</text><text class="key" x="1150" y="278">PK · NN</text>
+    <line class="rule" x1="690" y1="291" x2="1230" y2="291"/>
+    <text class="field" x="692" y="310">patient_id → patients.id</text><text class="type" x="1020" y="310">UUID FK</text><text class="key" x="1150" y="310">NN</text>
+    <line class="rule" x1="690" y1="323" x2="1230" y2="323"/>
+    <text class="field" x="692" y="342">clinician_id → users.id</text><text class="type" x="1020" y="342">UUID FK</text><text class="key" x="1150" y="342">NN</text>
+    <line class="rule" x1="690" y1="355" x2="1230" y2="355"/>
+    <text class="field" x="692" y="374">started_at</text><text class="type" x="1020" y="374">TIMESTAMPTZ</text><text class="key" x="1150" y="374">NN</text>
+    <line class="rule" x1="690" y1="387" x2="1230" y2="387"/>
+    <text class="field" x="692" y="406">ended_at</text><text class="type" x="1020" y="406">TIMESTAMPTZ</text><text class="key" x="1150" y="406">NULL</text>
+    <line class="rule" x1="690" y1="419" x2="1230" y2="419"/>
+    <text class="field" x="692" y="438">status</text><text class="type" x="1020" y="438">VARCHAR(24)</text><text class="key" x="1150" y="438">NN</text>
+    <text class="note" x="692" y="470">Status: scheduled · in_progress · completed · cancelled</text>
+    <text class="note" x="692" y="502">Also includes created_at and updated_at timestamps.</text>
+    <text class="note" x="692" y="530">One patient + one clinician; can have many notes/follow-ups.</text>
+  </g>
+
+  <!-- Clinical notes -->
+  <g>
+    <rect class="card" x="670" y="580" width="580" height="342" rx="16"/>
+    <path d="M686 580 H1234 Q1250 580 1250 596 V636 H670 V596 Q670 580 686 580Z" fill="#7047a8"/>
+    <text class="table-title" x="692" y="615">clinical_notes</text>
+    <text class="table-purpose" x="885" y="614">immutable, versioned note snapshots</text>
+    <text class="field" x="692" y="668">id</text><text class="type" x="1020" y="668">UUID</text><text class="key" x="1150" y="668">PK · NN</text>
+    <line class="rule" x1="690" y1="681" x2="1230" y2="681"/>
+    <text class="field" x="692" y="700">consultation_id → consultations.id</text><text class="type" x="1020" y="700">UUID FK</text><text class="key" x="1150" y="700">NN</text>
+    <line class="rule" x1="690" y1="713" x2="1230" y2="713"/>
+    <text class="field" x="692" y="732">author_id → users.id</text><text class="type" x="1020" y="732">UUID FK</text><text class="key" x="1150" y="732">NN</text>
+    <line class="rule" x1="690" y1="745" x2="1230" y2="745"/>
+    <text class="field" x="692" y="764">version</text><text class="type" x="1020" y="764">INTEGER</text><text class="key" x="1150" y="764">NN</text>
+    <line class="rule" x1="690" y1="777" x2="1230" y2="777"/>
+    <text class="field" x="692" y="796">content</text><text class="type" x="1020" y="796">TEXT</text><text class="key" x="1150" y="796">NN</text>
+    <line class="rule" x1="690" y1="809" x2="1230" y2="809"/>
+    <text class="field" x="692" y="828">created_at</text><text class="type" x="1020" y="828">TIMESTAMPTZ</text><text class="key" x="1150" y="828">NN</text>
+    <rect x="690" y="850" width="540" height="48" rx="9" fill="#f1ebfa"/>
+    <text class="note-title" x="706" y="880">UNIQUE (consultation_id, version) · version must be &gt; 0</text>
+    <text class="note" x="692" y="912">One signed note per consultation: a signed note is locked (no new versions).</text>
+  </g>
+
+  <!-- Follow-up requests -->
+  <g>
+    <rect class="card" x="670" y="950" width="580" height="442" rx="16"/>
+    <path d="M686 950 H1234 Q1250 950 1250 966 V1006 H670 V966 Q670 950 686 950Z" fill="#a65c13"/>
+    <text class="table-title" x="692" y="985">follow_up_requests</text>
+    <text class="table-purpose" x="935" y="984">request workflow, not an appointment entity</text>
+    <text class="field" x="692" y="1038">id</text><text class="type" x="1020" y="1038">UUID</text><text class="key" x="1150" y="1038">PK · NN</text>
+    <line class="rule" x1="690" y1="1051" x2="1230" y2="1051"/>
+    <text class="field" x="692" y="1070">consultation_id → consultations.id</text><text class="type" x="1020" y="1070">UUID FK</text><text class="key" x="1150" y="1070">NN</text>
+    <line class="rule" x1="690" y1="1083" x2="1230" y2="1083"/>
+    <text class="field" x="692" y="1102">requested_by_user_id → users.id</text><text class="type" x="1020" y="1102">UUID FK</text><text class="key" x="1150" y="1102">NN</text>
+    <line class="rule" x1="690" y1="1115" x2="1230" y2="1115"/>
+    <text class="field" x="692" y="1134">description</text><text class="type" x="1020" y="1134">TEXT</text><text class="key" x="1150" y="1134">NN</text>
+    <line class="rule" x1="690" y1="1147" x2="1230" y2="1147"/>
+    <text class="field" x="692" y="1166">status</text><text class="type" x="1020" y="1166">VARCHAR(32)</text><text class="key" x="1150" y="1166">NN</text>
+    <line class="rule" x1="690" y1="1179" x2="1230" y2="1179"/>
+    <text class="field" x="692" y="1198">scheduled_for</text><text class="type" x="1020" y="1198">TIMESTAMPTZ</text><text class="key" x="1150" y="1198">NULL</text>
+    <line class="rule" x1="690" y1="1211" x2="1230" y2="1211"/>
+    <text class="field" x="692" y="1230">created_at</text><text class="type" x="1020" y="1230">TIMESTAMPTZ</text><text class="key" x="1150" y="1230">NN</text>
+    <line class="rule" x1="690" y1="1243" x2="1230" y2="1243"/>
+    <text class="field" x="692" y="1262">updated_at</text><text class="type" x="1020" y="1262">TIMESTAMPTZ</text><text class="key" x="1150" y="1262">NN</text>
+    <rect x="690" y="1280" width="540" height="84" rx="9" fill="#fff2e2"/>
+    <text class="note-title" x="706" y="1306">Statuses</text>
+    <text class="note" x="706" y="1330">pending_approval · approved · pending_scheduling · scheduled</text>
+    <text class="note" x="706" y="1353">rejected · cancelled · only scheduled may have scheduled_for</text>
+    <text class="note" x="692" y="1384">“Approved” is not a confirmed appointment.</text>
+  </g>
+
+  <!-- Allergies -->
+  <g>
+    <rect class="card" x="670" y="1420" width="580" height="430" rx="16"/>
+    <path d="M686 1420 H1234 Q1250 1420 1250 1436 V1476 H670 V1436 Q670 1420 686 1420Z" fill="#0f766e"/>
+    <text class="table-title" x="692" y="1455">allergies</text>
+    <text class="table-purpose" x="820" y="1454">explicit assessment/known allergy rows</text>
+    <text class="field" x="692" y="1508">id</text><text class="type" x="1020" y="1508">UUID</text><text class="key" x="1150" y="1508">PK · NN</text>
+    <line class="rule" x1="690" y1="1521" x2="1230" y2="1521"/>
+    <text class="field" x="692" y="1540">patient_id → patients.id</text><text class="type" x="1020" y="1540">UUID FK</text><text class="key" x="1150" y="1540">NN</text>
+    <line class="rule" x1="690" y1="1553" x2="1230" y2="1553"/>
+    <text class="field" x="692" y="1572">status</text><text class="type" x="1020" y="1572">VARCHAR(32)</text><text class="key" x="1150" y="1572">NN</text>
+    <line class="rule" x1="690" y1="1585" x2="1230" y2="1585"/>
+    <text class="field" x="692" y="1604">substance</text><text class="type" x="1020" y="1604">VARCHAR(240)</text><text class="key" x="1150" y="1604">NULL</text>
+    <line class="rule" x1="690" y1="1617" x2="1230" y2="1617"/>
+    <text class="field" x="692" y="1636">reaction</text><text class="type" x="1020" y="1636">TEXT</text><text class="key" x="1150" y="1636">NULL</text>
+    <line class="rule" x1="690" y1="1649" x2="1230" y2="1649"/>
+    <text class="field" x="692" y="1668">severity</text><text class="type" x="1020" y="1668">VARCHAR(80)</text><text class="key" x="1150" y="1668">NULL</text>
+    <rect x="690" y="1684" width="540" height="130" rx="9" fill="#e9f6f2"/>
+    <text class="note-title" x="706" y="1710">Also includes created_at and updated_at.</text>
+    <text class="note" x="706" y="1736">Statuses: unknown · not_documented · no_known_allergies</text>
+    <text class="note" x="706" y="1760">· known_allergy. Known allergy requires a substance.</text>
+    <text class="note-title" x="706" y="1792">No row ≠ “no known allergies.”</text>
+    <text class="note" x="706" y="1815">At most one non-known-allergy summary row per patient.</text>
+  </g>
+
+  <!-- Audit events -->
+  <g>
+    <rect class="card" x="1300" y="190" width="580" height="392" rx="16"/>
+    <path d="M1316 190 H1864 Q1880 190 1880 206 V246 H1300 V206 Q1300 190 1316 190Z" fill="#475569"/>
+    <text class="table-title" x="1322" y="225">audit_events</text>
+    <text class="table-purpose" x="1500" y="224">who did what, to which record, and when</text>
+    <text class="field" x="1322" y="278">id</text><text class="type" x="1650" y="278">UUID</text><text class="key" x="1780" y="278">PK · NN</text>
+    <line class="rule" x1="1320" y1="291" x2="1860" y2="291"/>
+    <text class="field" x="1322" y="310">actor_user_id → users.id</text><text class="type" x="1650" y="310">UUID FK</text><text class="key" x="1780" y="310">NULL</text>
+    <line class="rule" x1="1320" y1="323" x2="1860" y2="323"/>
+    <text class="field" x="1322" y="342">action</text><text class="type" x="1650" y="342">VARCHAR(120)</text><text class="key" x="1780" y="342">NN</text>
+    <line class="rule" x1="1320" y1="355" x2="1860" y2="355"/>
+    <text class="field" x="1322" y="374">record_type</text><text class="type" x="1650" y="374">VARCHAR(120)</text><text class="key" x="1780" y="374">NN</text>
+    <line class="rule" x1="1320" y1="387" x2="1860" y2="387"/>
+    <text class="field" x="1322" y="406">record_id</text><text class="type" x="1650" y="406">UUID</text><text class="key" x="1780" y="406">NN</text>
+    <line class="rule" x1="1320" y1="419" x2="1860" y2="419"/>
+    <text class="field" x="1322" y="438">occurred_at</text><text class="type" x="1650" y="438">TIMESTAMPTZ</text><text class="key" x="1780" y="438">NN</text>
+    <line class="rule" x1="1320" y1="451" x2="1860" y2="451"/>
+    <text class="field" x="1322" y="470">details</text><text class="type" x="1650" y="470">JSONB</text><text class="key" x="1780" y="470">NULL</text>
+    <rect x="1320" y="490" width="540" height="68" rx="9" fill="#edf1f5"/>
+    <text class="note-title" x="1336" y="517">record_type + record_id are polymorphic</text>
+    <text class="note" x="1336" y="541">They identify a resource but are not a database FK.</text>
+    <text class="note" x="1322" y="573">actor_user_id is optional; deleting a user sets it to NULL.</text>
+  </g>
+
+  <!-- Approvals -->
+  <g>
+    <rect class="card" x="1300" y="610" width="580" height="298" rx="16"/>
+    <path d="M1316 610 H1864 Q1880 610 1880 626 V666 H1300 V626 Q1300 610 1316 610Z" fill="#7047a8"/>
+    <text class="table-title" x="1322" y="645">approvals</text>
+    <text class="table-purpose" x="1455" y="644">decision for a particular note version</text>
+    <text class="field" x="1322" y="698">id</text><text class="type" x="1650" y="698">UUID</text><text class="key" x="1780" y="698">PK · NN</text>
+    <line class="rule" x1="1320" y1="711" x2="1860" y2="711"/>
+    <text class="field" x="1322" y="730">clinical_note_id → clinical_notes.id</text><text class="type" x="1650" y="730">UUID FK</text><text class="key" x="1780" y="730">NN</text>
+    <line class="rule" x1="1320" y1="743" x2="1860" y2="743"/>
+    <text class="field" x="1322" y="762">approving_user_id → users.id</text><text class="type" x="1650" y="762">UUID FK</text><text class="key" x="1780" y="762">NN</text>
+    <line class="rule" x1="1320" y1="775" x2="1860" y2="775"/>
+    <text class="field" x="1322" y="794">decision</text><text class="type" x="1650" y="794">VARCHAR(16)</text><text class="key" x="1780" y="794">NN</text>
+    <line class="rule" x1="1320" y1="807" x2="1860" y2="807"/>
+    <text class="field" x="1322" y="826">decided_at</text><text class="type" x="1650" y="826">TIMESTAMPTZ</text><text class="key" x="1780" y="826">NN</text>
+    <line class="rule" x1="1320" y1="839" x2="1860" y2="839"/>
+    <text class="field" x="1322" y="858">comments</text><text class="type" x="1650" y="858">TEXT</text><text class="key" x="1780" y="858">NULL</text>
+    <text class="note" x="1322" y="891">Decision: approved · rejected</text>
+  </g>
+
+  <!-- Design rules -->
+  <g>
+    <rect class="card" x="1300" y="940" width="580" height="490" rx="16"/>
+    <path d="M1316 940 H1864 Q1880 940 1880 956 V996 H1300 V956 Q1300 940 1316 940Z" fill="#263b56"/>
+    <text class="table-title" x="1322" y="975">Interview notes</text>
+    <text class="note-title" x="1322" y="1032">1 · UUID keys</text>
+    <text class="note" x="1350" y="1057">Every table uses a UUID primary key.</text>
+    <text class="note-title" x="1322" y="1100">2 · Normalize patient information</text>
+    <text class="note" x="1350" y="1125">Related records reference patients by patient_id.</text>
+    <text class="note-title" x="1322" y="1168">3 · Keep note history</text>
+    <text class="note" x="1350" y="1193">The consultation/version pair is unique; versions are rows.</text>
+    <text class="note-title" x="1322" y="1236">4 · Do not infer clinical facts</text>
+    <text class="note" x="1350" y="1261">Missing allergy rows are not a “no allergies” assertion.</text>
+    <text class="note-title" x="1322" y="1304">5 · Approval is not scheduling</text>
+    <text class="note" x="1350" y="1329">Only status=scheduled may carry scheduled_for.</text>
+    <text class="note-title" x="1322" y="1372">6 · Audit resource link</text>
+    <text class="note" x="1350" y="1397">Polymorphic record_type/id; actor is a nullable user FK.</text>
+    <text class="note" x="1322" y="1420">All times are timezone-aware; mutable rows track created/updated.</text>
+  </g>
+
+  <!-- Relationship map -->
+  <g>
+    <rect x="40" y="1880" width="1840" height="296" rx="18" fill="#e7edf6" stroke="#d1dce9" stroke-width="2"/>
+    <text class="section-title" x="68" y="1922">RELATIONSHIPS · read “1 → N” as one parent row to many child rows</text>
+    <line x1="650" y1="1945" x2="650" y2="2148" stroke="#c6d2e0" stroke-width="2"/>
+    <line x1="1260" y1="1945" x2="1260" y2="2148" stroke="#c6d2e0" stroke-width="2"/>
+
+    <text class="relation" x="70" y="1970">PATIENT-OWNED RECORDS</text>
+    <text class="relation-detail" x="70" y="2000">patients 1 → N medical_conditions</text>
+    <text class="relation-detail" x="70" y="2028">patients 1 → N medications</text>
+    <text class="relation-detail" x="70" y="2056">patients 1 → N allergies</text>
+    <text class="relation-detail" x="70" y="2084">patients 1 → N consultations</text>
+    <text class="relation-detail" x="70" y="2120">FK in each child: patient_id → patients.id</text>
+
+    <text class="relation" x="680" y="1970">ENCOUNTER &amp; REVIEW FLOW</text>
+    <text class="relation-detail" x="680" y="2000">users 1 → N consultations (clinician_id)</text>
+    <text class="relation-detail" x="680" y="2028">consultations 1 → N clinical_notes</text>
+    <text class="relation-detail" x="680" y="2056">users 1 → N notes (author_id) and approvals</text>
+    <text class="relation-detail" x="680" y="2084">clinical_notes 1 → N approvals</text>
+    <text class="relation-detail" x="680" y="2120">consultations 1 → N follow_up_requests</text>
+    <text class="relation-detail" x="680" y="2148">users 1 → N follow-ups (requested_by_user_id)</text>
+
+    <text class="relation" x="1290" y="1970">AUDIT &amp; OPTIONAL ACTOR</text>
+    <text class="relation-detail" x="1290" y="2000">users 0..1 → N audit_events via actor_user_id</text>
+    <text class="relation-detail" x="1290" y="2028">actor_user_id may be NULL for system activity.</text>
+    <text class="relation-detail" x="1290" y="2056">record_type + record_id are a polymorphic pointer,</text>
+    <text class="relation-detail" x="1290" y="2084">not a foreign key to one specific table.</text>
+    <text class="relation-detail" x="1290" y="2120">All FK columns are UUIDs with database constraints.</text>
+  </g>
+
+  <text class="footer" x="48" y="2215">Based on the SQLAlchemy models in backend/app/models. For learning/reference only; it is not a clinical workflow or medical guidance.</text>
+</svg>
